@@ -4,6 +4,7 @@ import java.io.IOException;
 import java.time.ZoneId;
 import java.time.ZoneOffset;
 import java.util.Comparator;
+import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 
@@ -14,15 +15,7 @@ import com.wuwatracker.WuwaTrackerPull;
 
 public class BackupConverter {
 
-    private static final Map<String, Integer> bannerMapper = Map.of(
-            "featured_resonator", 1, 
-            "featured_weapon", 2,
-            "standard_resonator", 3, 
-            "standard_weapon", 4,
-            "beginner", 5,
-            "beginner_choice", 6,
-            "cp_collab_resonator", 10,
-            "cp_collab_weapon", 11);
+    private static final Map<String, Integer> bannerMapper = initializeBannerMapper();
 
     private static enum ServerTimeZone {
         EUROPE("UTC+1"),
@@ -46,7 +39,7 @@ public class BackupConverter {
      */
     public WuwaTrackerBackup convertToWuwaTracker(WuwaPalBackup wuwaPalBackup) throws IOException {
         return new WuwaTrackerBackup("v4.8.19", "0.0.2",
-                wuwaPalBackup.date().atZone(ZoneId.of(ServerTimeZone.EUROPE.getTimeZone())),
+                wuwaPalBackup.date().atZone(ZoneId.of(getTimezoneFromUID(wuwaPalBackup.active()).getTimeZone())),
                 wuwaPalBackup.active(), parseWuwaPalBanners(wuwaPalBackup.banners()));
     }
 
@@ -88,5 +81,33 @@ public class BackupConverter {
             current.setGroup(counter);
             previous = current;
         }
+    }
+
+    private ServerTimeZone getTimezoneFromUID(String uid) {
+
+        return switch (uid.charAt(0)) {
+        case '5' -> ServerTimeZone.AMERICAS;
+        case '6' -> ServerTimeZone.EUROPE;
+        case '7', '8', '9' -> ServerTimeZone.ASIA;
+        default -> ServerTimeZone.ASIA;
+        };
+    }
+
+    private static Map<String, Integer> initializeBannerMapper() {
+        var map = new HashMap<String, Integer>();
+        map.put("featured_resonator", 1);
+        map.put("featured_weapon", 2);
+        map.put("standard_resonator", 3);
+        map.put("standard_weapon", 4);
+        map.put("beginner", 5);
+        map.put("beginner_choice", 6);
+        map.put("selector_ticket", 7);
+        map.put("new_voyage_resonator", 8);
+        map.put("new_voyage_weapon", 9);
+        map.put("cp_collab_resonator", 10);
+        map.put("cp_collab_weapon", 11);
+        map.put("reverb_resonator", 12);
+        map.put("reverb_weapon", 13);
+        return map;
     }
 }
